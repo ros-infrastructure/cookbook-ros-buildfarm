@@ -42,11 +42,14 @@ suites:
     attributes:
   - name: jenkins
     data_bags_path: "test/integration/data_bags"
+    provisioner:
+      # Fail the suite if the second converge updates any resource.
+      multiple_converge: 2
+      enforce_idempotency: true
     attributes:
       ros_buildfarm:
         smtp: true
     run_list:
-      - recipe[ros_buildfarm::agent]
       - recipe[ros_buildfarm::jenkins]
     verifier:
       inspec_tests:
