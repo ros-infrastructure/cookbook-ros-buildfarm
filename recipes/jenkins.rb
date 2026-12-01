@@ -543,16 +543,6 @@ cookbook_file "/var/lib/jenkins/init.groovy.d/99-approved_signatures.groovy" do
   notifies :restart, 'service[jenkins]', :delayed
 end
 
-# Groovy system scripts use the master node user, i.e., jenkins (See ros_buildfarm/templates/snippet/builder_system-groovy.xml).
-# This is a problem, as the reconfigure jobs need access to views under jenkins-agent user workspace
-# Everything under /home/jenkins-agent has 750 permissions, so jenkins user does not have access by default.
-# Adding jenkins to the group will give the jenkins admin access to the jenkins agent data.
-group 'jenkins-agent' do
-  members ['jenkins']
-  append true
-  action :manage
-  notifies :restart, 'service[jenkins]', :delayed
-end
 service 'jenkins' do
   action :start
 end
@@ -570,6 +560,18 @@ if node['ros_buildfarm']['smtp']
 end
 
 include_recipe '::agent'
+
+# Groovy system scripts use the master node user, i.e., jenkins (See ros_buildfarm/templates/snippet/builder_system-groovy.xml).
+# This is a problem, as the reconfigure jobs need access to views under jenkins-agent user workspace
+# Everything under /home/jenkins-agent has 750 permissions, so jenkins user does not have access by default.
+# Adding jenkins to the group will give the jenkins admin access to the jenkins agent data.
+# Declared after the agent recipe, which creates the jenkins-agent group: :manage does nothing on a missing group.
+group 'jenkins-agent' do
+  members ['jenkins']
+  append true
+  action :manage
+  notifies :restart, 'service[jenkins]', :delayed
+end
 
 group 'docker' do
   members ['jenkins']
