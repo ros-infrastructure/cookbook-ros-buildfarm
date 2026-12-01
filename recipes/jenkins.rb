@@ -296,30 +296,39 @@ end
 # only been compiled by then and has not started anything yet. As a resource
 # this runs in converge order, after those recipes have done their work and
 # before the nginx configuration below is written.
+# Returns the error message when Anubis is not usable, nil when it accepts
+# connections. Called from the guard below, so the check runs at converge time
+# and the block only runs (and reports a change) when it has to fail the run.
+anubis_error = lambda do
+  require 'socket'
+
+  anubis_socket = node['anubis']['socket'].to_s
+  if anubis_socket.empty?
+    next "node['jenkins']['anubis'] is enabled but node['anubis']['socket'] is not set. " \
+      "Set it to the listening socket of the Anubis instance in front of Jenkins."
+  end
+
+  # Anubis runs as the systemd template unit anubis@<instance>, which keeps
+  # its listening socket in /run/anubis/<instance>/instance.sock. This is the
+  # path the nginx template proxies to, so the unit name is derived from it
+  # rather than spelled out twice.
+  anubis_unit = "anubis@#{::File.basename(::File.dirname(anubis_socket))}"
+
+  begin
+    ::UNIXSocket.new(anubis_socket).close
+    nil
+  rescue SystemCallError => e
+    "node['jenkins']['anubis'] is enabled but nothing is accepting connections on " \
+      "#{anubis_socket} (#{e.class}). Start #{anubis_unit} or set node['jenkins']['anubis'] = false."
+  end
+end
+
 ruby_block 'verify anubis is accepting connections' do
   block do
-    require 'socket'
-
-    anubis_socket = node['anubis']['socket'].to_s
-    if anubis_socket.empty?
-      raise "node['jenkins']['anubis'] is enabled but node['anubis']['socket'] is not set. " \
-        "Set it to the listening socket of the Anubis instance in front of Jenkins."
-    end
-
-    # Anubis runs as the systemd template unit anubis@<instance>, which keeps
-    # its listening socket in /run/anubis/<instance>/instance.sock. This is the
-    # path the nginx template proxies to, so the unit name is derived from it
-    # rather than spelled out twice.
-    anubis_unit = "anubis@#{::File.basename(::File.dirname(anubis_socket))}"
-
-    begin
-      ::UNIXSocket.new(anubis_socket).close
-    rescue SystemCallError => e
-      raise "node['jenkins']['anubis'] is enabled but nothing is accepting connections on " \
-        "#{anubis_socket} (#{e.class}). Start #{anubis_unit} or set node['jenkins']['anubis'] = false."
-    end
+    message = anubis_error.call
+    raise message if message
   end
-  only_if { node['jenkins']['anubis'] && node.chef_environment != 'test' }
+  only_if { node['jenkins']['anubis'] && node.chef_environment != 'test' && !anubis_error.call.nil? }
 end
 
 package 'nginx'
