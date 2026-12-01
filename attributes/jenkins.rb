@@ -45,6 +45,7 @@ default['jenkins']['bot_hardening'] = false
 # on hosts whose scripts need to query the API.
 default['jenkins']['block_api_endpoints'] = true
 
-# Flag to enable/disable Anubis
-# This only configures nginx assuming Anubis is running as a systemd unit named anubis@jenkins
+# Listening socket of the Anubis instance in front of Jenkins, for example
+# /run/anubis/jenkins/instance.sock for the anubis@jenkins systemd unit. Required
+# when node['jenkins']['anubis'] is enabled: nginx proxies to it.
 default['anubis']['socket'] = ''
