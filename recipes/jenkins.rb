@@ -179,6 +179,14 @@ cookbook_file "/var/lib/jenkins/init.groovy.d/10-default-view.groovy" do
   notifies :restart, 'service[jenkins]', :delayed
 end
 
+cookbook_file '/var/lib/jenkins/init.groovy.d/20-oh-dear-health.groovy' do
+  source 'jenkins/groovy-scripts/oh-dear-health.groovy'
+  mode '0500'
+  owner 'jenkins'
+  group 'jenkins'
+  notifies :restart, 'service[jenkins]', :delayed
+end
+
 if node['ros_buildfarm']['jenkins']['auth_strategy'] == 'groovy'
   auth_strategy_script = data_bag_item('ros_buildfarm_jenkins_scripts', 'auth_strategy')[node.chef_environment]
   if auth_strategy_script.nil?
