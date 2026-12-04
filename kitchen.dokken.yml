@@ -67,10 +67,23 @@ suites:
         # with a manifest. The plugins present after seeding are recorded in
         # /root/seeded-jenkins-plugins.txt so that the tests can tell that the
         # dummies existed before the converge removed them.
-        - RUN useradd --system --user-group --home-dir /var/lib/jenkins --shell /bin/bash jenkins
+        - >-
+          RUN useradd --system --user-group --home-dir /var/lib/jenkins
+          --shell /bin/bash jenkins
+        # The python below is folded onto one line, so statements are split
+        # with semicolons and every continuation line keeps the same indent.
         - >-
           RUN mkdir -p /var/lib/jenkins/plugins &&
-          python3 -c "import zipfile; [zipfile.ZipFile('/var/lib/jenkins/plugins/%s.jpi' % n, 'w').writestr('META-INF/MANIFEST.MF', 'Manifest-Version: 1.0\nShort-Name: %s\nPlugin-Version: 1.0\n%s' % (n, 'Plugin-Dependencies: %s\n' % d if d else '')) for n, d in [('dummy-plugin', 'dummy-dependency:1.0,structs:362.va_b_695ef4fdf9'), ('dummy-dependency', None)]]" &&
+          python3 -c "import zipfile;
+          path = '/var/lib/jenkins/plugins/%s.jpi';
+          manifest = 'Manifest-Version: 1.0\nShort-Name: %s\n'
+          'Plugin-Version: 1.0\n%s';
+          deps = 'Plugin-Dependencies: %s\n';
+          plugins = [
+          ('dummy-plugin', 'dummy-dependency:1.0,structs:362.va_b_695ef4fdf9'),
+          ('dummy-dependency', None)];
+          [zipfile.ZipFile(path % n, 'w').writestr('META-INF/MANIFEST.MF',
+          manifest % (n, deps % d if d else '')) for n, d in plugins]" &&
           ls -1 /var/lib/jenkins/plugins > /root/seeded-jenkins-plugins.txt &&
           chown -R jenkins:jenkins /var/lib/jenkins
     run_list:
