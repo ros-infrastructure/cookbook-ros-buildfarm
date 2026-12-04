@@ -66,16 +66,27 @@ class OhDearHealthAction implements UnprotectedRootAction {
     }
 
     private Map<String, Object> checkWorkers() {
-        // Exclude the built-in controller node; remove this filter if you run builds on it.
-        List<Computer> workers = Jenkins.get().computers.findAll { !(it instanceof Jenkins.MasterComputer) }
+        Jenkins jenkins = Jenkins.get()
+        // Exclude the built-in controller node from the worker ratio so it cannot mask a
+        // full worker outage, but still check it separately when it has executors configured.
+        Computer builtIn = jenkins.toComputer()
+        boolean hasBuiltIn = builtIn != null || jenkins.numExecutors > 0
+        boolean builtInOffline = hasBuiltIn && (builtIn == null || builtIn.isOffline())
+        List<Computer> workers = jenkins.computers.findAll { !(it instanceof Jenkins.MasterComputer) }
 
         int total = workers.size()
         if (total == 0) {
+            Map<String, Object> meta = [online: 0, offline: 0]
+            if (hasBuiltIn) {
+                meta.built_in_online = !builtInOffline
+            }
             return [
                 status             : 'warning',
-                shortSummary       : '0 workers',
-                notificationMessage: 'No Jenkins worker nodes are registered.',
-                meta               : [online: 0, offline: 0],
+                shortSummary       : builtInOffline ? '0 workers (built-in offline)' : '0 workers',
+                notificationMessage: builtInOffline
+                    ? 'No Jenkins worker nodes are registered, and the built-in node is offline.'
+                    : 'No Jenkins worker nodes are registered.',
+                meta               : meta,
             ]
         }
 
@@ -87,23 +98,38 @@ class OhDearHealthAction implements UnprotectedRootAction {
         String message
         if (offlineCount == total) {
             status = 'failed'
-            message = "All ${total} Jenkins workers are offline."
+            message = builtInOffline
+                ? "All ${total} Jenkins workers and the built-in node are offline."
+                : "All ${total} Jenkins workers are offline."
         } else if (offlineRatio > warnOfflineRatio) {
             status = 'warning'
-            message = "${offlineCount} of ${total} Jenkins workers (${Math.round(offlineRatio * 100)}%) are offline."
+            long offlinePct = Math.round(offlineRatio * 100)
+            message = builtInOffline
+                ? "${offlineCount} of ${total} Jenkins workers (${offlinePct}%) and the built-in node are offline."
+                : "${offlineCount} of ${total} Jenkins workers (${offlinePct}%) are offline."
+        } else if (builtInOffline) {
+            status = 'warning'
+            message = "The built-in Jenkins node is offline (${onlineCount} of ${total} workers are online)."
         } else {
             status = 'ok'
             message = "${onlineCount} of ${total} Jenkins workers are online."
         }
 
+        Map<String, Object> meta = [
+            online : onlineCount,
+            offline: offlineCount,
+        ]
+        if (hasBuiltIn) {
+            meta.built_in_online = !builtInOffline
+        }
+
         return [
             status             : status,
-            shortSummary       : "${onlineCount}/${total} online",
+            shortSummary       : builtInOffline
+                ? "${onlineCount}/${total} online (built-in offline)"
+                : "${onlineCount}/${total} online",
             notificationMessage: message,
-            meta               : [
-                online : onlineCount,
-                offline: offlineCount,
-            ],
+            meta               : meta,
         ]
     }
 

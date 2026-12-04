@@ -34,5 +34,6 @@ describe command("python3 -c \"import urllib.request; r = urllib.request.urlopen
     checks = data['checkResults'].each_with_object({}) { |c, h| h[c['name']] = c }
     expect(checks.keys).to include('JenkinsWorkers', 'ShutdownMode')
     expect(checks.values.map { |c| c['status'] }).not_to include('crashed')
+    expect([true, false]).to include(checks['JenkinsWorkers']['meta']['built_in_online'])
   end
 end
