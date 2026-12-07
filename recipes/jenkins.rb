@@ -32,7 +32,9 @@ apt_update
 
 # Parametrize java version from attributes
 jdk_version = node.default['jenkins']['master']['jdk_version']
-package "openjdk-#{jdk_version}-jdk-headless"
+package "openjdk-#{jdk_version}-jdk-headless" do
+  notifies :restart, 'service[jenkins]', :delayed
+end
 
 ruby_block "needrestart-config-jenkins" do
   block do
@@ -437,7 +439,7 @@ credentials_scripts = [
   GROOVY
 ]
 
-data_bag('ros_buildfarm_password_credentials').each do |item|
+data_bag('ros_buildfarm_password_credentials').sort.each do |item|
   password_credential = data_bag_item('ros_buildfarm_password_credentials', item)
 
     credentials_scripts << <<~GROOVY
@@ -465,7 +467,7 @@ data_bag('ros_buildfarm_password_credentials').each do |item|
     GROOVY
 end
 
-data_bag('ros_buildfarm_private_key_credentials').each do |item|
+data_bag('ros_buildfarm_private_key_credentials').sort.each do |item|
   private_key_credential = data_bag_item('ros_buildfarm_private_key_credentials', item)[node.chef_environment]
 
     credentials_scripts << <<~GROOVY
@@ -497,7 +499,7 @@ data_bag('ros_buildfarm_private_key_credentials').each do |item|
     GROOVY
 end
 
-data_bag('ros_buildfarm_secret_text_credentials').each do |item|
+data_bag('ros_buildfarm_secret_text_credentials').sort.each do |item|
   secret_text_credential = data_bag_item('ros_buildfarm_secret_text_credentials', item)[node.chef_environment]
     credentials_scripts << <<~GROOVY
       secret = new Secret("#{secret_text_credential['secret_text']}")
@@ -537,6 +539,7 @@ file '/var/lib/jenkins/init.groovy.d/02-credentials_config.groovy' do
   mode '0500'
   owner 'jenkins'
   group 'jenkins'
+  notifies :restart, 'service[jenkins]', :delayed
 end
 
 cookbook_file "/var/lib/jenkins/init.groovy.d/99-approved_signatures.groovy" do
@@ -545,28 +548,6 @@ cookbook_file "/var/lib/jenkins/init.groovy.d/99-approved_signatures.groovy" do
   owner 'jenkins'
   group 'jenkins'
   notifies :restart, 'service[jenkins]', :delayed
-end
-
-# Remove Jenkins fingerprint files
-# Jenkins tracks the fingerprints of certain files so that different jobs may use different versions.
-# The chef credential resources do not seem idempotent in the face of existing credentials so when chef
-# is run and they are updated the fingerprint of the credential changes which causes an issue with jobs
-# using them.
-# I would like to find a more elegant solution, either of getting Jenkins to use the current version
-# if the fingerprinted file is missing or making the credential resources idemponent. I'm not sure
-# if that's possible however given that Jenkins will encrypt sensitive data with an instance-specific key.
-# For now we are clobbering the fingerprints directory and hoping we get away with it. Unfortunately
-# this requires yet another Jenkins restart
-service 'jenkins' do
-  action :stop
-end
-directory '/var/lib/jenkins/fingerprints' do
-  action :delete
-  recursive true
-end
-directory '/var/lib/jenkins/fingerprints' do
-  owner 'jenkins'
-  group 'jenkins'
 end
 
 # Groovy system scripts use the master node user, i.e., jenkins (See ros_buildfarm/templates/snippet/builder_system-groovy.xml).
