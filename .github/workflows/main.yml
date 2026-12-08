@@ -107,6 +107,17 @@ jobs:
         env:
           CHEF_LICENSE: accept-no-persist
           KITCHEN_LOCAL_YAML: kitchen.windows.yml
+      # A second converge catches resources that are not idempotent, like an
+      # installer rerun against files held by the running agent service.
+      - name: Test-Kitchen (converge again)
+        uses: actionshub/test-kitchen@main
+        with:
+          suite: ${{ matrix.suite }}
+          os: ${{ matrix.os }}
+          action: converge
+        env:
+          CHEF_LICENSE: accept-no-persist
+          KITCHEN_LOCAL_YAML: kitchen.windows.yml
       # `kitchen verify` hangs in InSpec's local Windows named-pipe runner, and
       # kitchen-inspec cannot switch runners, so run the profile directly. The
       # timeout still guards against a hang ending only with the job.

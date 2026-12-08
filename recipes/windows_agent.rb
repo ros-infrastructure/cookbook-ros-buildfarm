@@ -42,6 +42,12 @@ package "Microsoft Build of OpenJDK #{jdk_version}" do
   checksum jdk['checksum']
   options "/VERYSILENT /SUPPRESSMSGBOXES /ALLUSERS /TASKS=\"FeatureEnvironment,FeatureJarFileRunWith\" /DIR=\"#{jdk['install_dir']}\""
   action :install
+  # The registry DisplayName is not package_name, so chef cannot detect the
+  # installed JDK and would rerun the installer, which aborts (exit 5) while
+  # the agent service holds java.exe.
+  # shortcut: install_dir is per major version, so a patch bump does not
+  # reinstall; compare java.exe's version with full_version when that matters.
+  not_if { ::File.exist?(::File.join(jdk['install_dir'], 'bin', 'java.exe')) }
 end
 
 # Built into Chef since 18.3, avoids depending on the chocolatey cookbook.
