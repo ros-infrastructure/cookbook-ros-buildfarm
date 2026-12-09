@@ -234,6 +234,21 @@ location ^~ /.within.website/x/cmd/anubis/api/pass-challenge {
     proxy_buffering off;
     proxy_pass http://anubis;
   }  
+
+  # Allow HTTP Basic auth to bypass Anubis for plain-text build logs and test report JSON
+  # (Jenkins returns 401 for invalid Basic credentials without falling back to anonymous).
+  location ~* /(consoleText|testReport/api/json)(/|$) {
+    proxy_set_header Host $host:$server_port;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_set_header X-Original-URI ""; # GHSA-6wcg-mqvh-fcvg mitigation
+
+    proxy_redirect http:// https://;
+    proxy_buffering off;
+    proxy_pass http://$anubis_or_jenkins;
+  }
+
   location ~* /testReport(/|$)  {
     proxy_set_header Host $host:$server_port;
     proxy_set_header X-Real-IP $remote_addr;
@@ -244,20 +259,6 @@ location ^~ /.within.website/x/cmd/anubis/api/pass-challenge {
     proxy_redirect http:// https://;
     proxy_buffering off;
     proxy_pass http://anubis;
-  }
-
-  # Allow HTTP Basic auth to bypass Anubis for plain-text build logs
-  # (Jenkins returns 401 for invalid Basic credentials without falling back to anonymous).
-  location ~* /consoleText(/|$) {
-    proxy_set_header Host $host:$server_port;
-    proxy_set_header X-Real-IP $remote_addr;
-    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
-    proxy_set_header X-Original-URI ""; # GHSA-6wcg-mqvh-fcvg mitigation
-
-    proxy_redirect http:// https://;
-    proxy_buffering off;
-    proxy_pass http://$anubis_or_jenkins;
   }
 
   # Build console output and the progressive log endpoints the console page
