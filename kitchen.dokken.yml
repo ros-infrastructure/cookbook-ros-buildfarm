@@ -98,8 +98,6 @@ suites:
         letsencrypt_enabled: true
       jenkins:
         anubis: true
-      anubis:
-        socket: /run/anubis/jenkins/instance.sock
     run_list:
       - recipe[ros_buildfarm::agent]
       - recipe[ros_buildfarm::jenkins]
