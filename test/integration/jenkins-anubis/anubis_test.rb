@@ -27,8 +27,8 @@ end
 describe file jenkins_site do
   it { should exist }
 
-  # The Anubis upstream is served by the anubis@jenkins systemd unit over a
-  # unix socket and falls back to Jenkins directly if Anubis is unavailable.
+  # The Anubis upstream is served over the unix socket set in
+  # node['anubis']['socket'] (defaults to the anubis@jenkins socket).
   its('content') { should match(/upstream anubis \{/) }
   its('content') { should match(%r{server unix:/run/anubis/jenkins/instance\.sock fail_timeout=0;}) }
 
