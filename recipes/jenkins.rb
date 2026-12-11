@@ -128,6 +128,13 @@ template '/var/lib/jenkins/jenkins.yaml' do
     ghprb_shared_secret: ghprb_credential['shared_secret'],
     ghprb_github_auth: node['ros_buildfarm']['jenkins']['ghprb_github_auth'],
     ghprb_manage_webhooks: node['ros_buildfarm']['jenkins']['ghprb_manage_webhooks'],
+    timestamper_all_pipelines: node['ros_buildfarm']['jenkins']['timestamper_all_pipelines'],
+    pipeline_durability_hint: node['ros_buildfarm']['jenkins']['pipeline_durability_hint'],
+    pipeline_shared_lib_name: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_name'],
+    pipeline_shared_lib_remote: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_remote'],
+    pipeline_shared_lib_version: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_version'],
+    pipeline_shared_lib_path: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_path'],
+    pipeline_shared_lib_credentials_id: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_credentials_id'],
   ]
   sensitive true
   notifies :restart, 'service[jenkins]', :delayed
