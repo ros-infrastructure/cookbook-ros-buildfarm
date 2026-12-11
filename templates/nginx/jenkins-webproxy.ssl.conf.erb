@@ -11,7 +11,7 @@ upstream jenkins {
 # It's expected to be running as anubis@jenkins systemd unit
 <% if (node['jenkins']['anubis']) %>
 upstream anubis {
-   server unix:/run/anubis/jenkins/instance.sock fail_timeout=0;
+   server unix:<%= node['anubis']['socket'] %> fail_timeout=0;
 }
 
 map $http_authorization $anubis_or_jenkins {
