@@ -116,8 +116,28 @@ unclassified:
     useTls: false
   pollSCM:
     pollingThreadCount: 10
+  globalDefaultFlowDurabilityLevel:
+    durabilityHint: "<%= @pipeline_durability_hint %>"
+<% if @pipeline_shared_lib_remote && !@pipeline_shared_lib_remote.empty? -%>
+  globalLibraries:
+    libraries:
+    - name: "<%= @pipeline_shared_lib_name %>"
+      defaultVersion: "<%= @pipeline_shared_lib_version %>"
+      implicit: false
+      allowVersionOverride: true
+      includeInChangesets: false
+      retriever:
+        modernSCM:
+          libraryPath: "<%= @pipeline_shared_lib_path %>"
+          scm:
+            git:
+              remote: "<%= @pipeline_shared_lib_remote %>"
+<% if @pipeline_shared_lib_credentials_id && !@pipeline_shared_lib_credentials_id.empty? -%>
+              credentialsId: "<%= @pipeline_shared_lib_credentials_id %>"
+<% end -%>
+<% end -%>
   timestamper:
-    allPipelines: false
+    allPipelines: <%= @timestamper_all_pipelines %>
     elapsedTimeFormat: "'<b>'HH:mm:ss.S'</b> '"
     systemTimeFormat: "'<b>'HH:mm:ss'</b> '"
   upstream:
