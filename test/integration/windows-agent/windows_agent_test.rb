@@ -25,6 +25,15 @@ describe command('git --version') do
 end
 
 # Chocolatey must be the pinned version, even if the base image shipped another one.
+# The runner image ships its own Python, so check the choco install and machine PATH, not `python`.
+describe powershell('choco list python312 --exact --limit-output') do
+  its('stdout.strip') { should eq 'python312|3.12.10' } # keep in sync with windows_python_version
+end
+
+describe powershell("[Environment]::GetEnvironmentVariable('Path', 'Machine')") do
+  its('stdout') { should match(/Python312/i) }
+end
+
 describe powershell('choco --version') do
   its('stdout.strip') { should eq '2.7.5' } # keep in sync with windows_chocolatey_version
 end

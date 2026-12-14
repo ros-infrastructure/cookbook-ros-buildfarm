@@ -74,6 +74,12 @@ chocolatey_package 'git' do
   action :install
 end
 
+# Jenkins jobs run Python scripts on the agent host itself.
+chocolatey_package 'python312' do
+  version node['ros_buildfarm']['agent']['windows_python_version']
+  action :install
+end
+
 windows_feature 'VirtualMachinePlatform'
 windows_feature 'Microsoft-Hyper-V'
 windows_feature 'Containers'

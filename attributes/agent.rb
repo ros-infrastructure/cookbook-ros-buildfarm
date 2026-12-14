@@ -48,6 +48,10 @@ default['ros_buildfarm']['agent']['windows_docker_version'] = '29.10.0'
 # Chocolatey release installed on Windows agents, see https://github.com/chocolatey/choco/releases
 default['ros_buildfarm']['agent']['windows_chocolatey_version'] = '2.7.5'
 
+# Python release installed on Windows agents through the chocolatey python312 package.
+# 3.12.10 is the last 3.12 release with a Windows installer; later 3.12 releases are source only.
+default['ros_buildfarm']['agent']['windows_python_version'] = '3.12.10'
+
 # Directory on Windows agents holding the swarm client, the service wrapper and its logs.
 default['ros_buildfarm']['agent']['windows_agent_dir'] = 'C:\\jenkins-agent'
 # Jenkins workspace root on Windows agents. Kept short to stay clear of path length limits.
