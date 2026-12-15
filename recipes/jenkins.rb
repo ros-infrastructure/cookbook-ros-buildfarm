@@ -88,6 +88,13 @@ directory '/var/lib/jenkins/init.groovy.d' do
   group 'jenkins'
 end
 
+# Optionally start Jenkins in quietDown mode after every controller restart.
+# Note for Pipeline jobs (workflow-durable-task-step): resuming node() blocks
+# stay paused while quietDown is active, and ExecutorStepExecution.AnomalousStatus
+# runs 7 minutes after startup and every 5 minutes thereafter, cancelling any
+# still-unattached node/sh steps after ~12 minutes. Set
+# node['ros_buildfarm']['jenkins']['start_quiet'] = false for unattended
+# Pipeline restart recovery, or cancel quietDown within ~12 minutes of startup.
 file '/var/lib/jenkins/init.groovy.d/03-start-quiet.groovy' do
   content <<-GROOVY
 import jenkins.model.*
@@ -98,6 +105,7 @@ Jenkins.get().doQuietDown()
   mode '0500'
   owner 'jenkins'
   group 'jenkins'
+  action node['ros_buildfarm']['jenkins']['start_quiet'] ? :create : :delete
   notifies :restart, 'service[jenkins]', :delayed
 end
 
@@ -128,6 +136,13 @@ template '/var/lib/jenkins/jenkins.yaml' do
     ghprb_shared_secret: ghprb_credential['shared_secret'],
     ghprb_github_auth: node['ros_buildfarm']['jenkins']['ghprb_github_auth'],
     ghprb_manage_webhooks: node['ros_buildfarm']['jenkins']['ghprb_manage_webhooks'],
+    timestamper_all_pipelines: node['ros_buildfarm']['jenkins']['timestamper_all_pipelines'],
+    pipeline_durability_hint: node['ros_buildfarm']['jenkins']['pipeline_durability_hint'],
+    pipeline_shared_lib_name: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_name'],
+    pipeline_shared_lib_remote: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_remote'],
+    pipeline_shared_lib_version: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_version'],
+    pipeline_shared_lib_path: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_path'],
+    pipeline_shared_lib_credentials_id: node['ros_buildfarm']['jenkins']['pipeline_shared_lib_credentials_id'],
   ]
   sensitive true
   notifies :restart, 'service[jenkins]', :delayed

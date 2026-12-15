@@ -48,3 +48,21 @@ default['jenkins']['block_api_endpoints'] = true
 # Listening socket of the Anubis instance in front of Jenkins, used by nginx when
 # node['jenkins']['anubis'] is enabled. Defaults to the anubis@jenkins systemd unit.
 default['anubis']['socket'] = '/run/anubis/jenkins/instance.sock'
+
+# Pipeline execution defaults and opt-in Global Trusted Shared Library settings.
+# When pipeline_shared_lib_remote is nil, the JCasC globalLibraries block is omitted
+# so environments remain unaffected until they explicitly opt in (e.g. staging).
+default['ros_buildfarm']['jenkins']['timestamper_all_pipelines'] = true
+default['ros_buildfarm']['jenkins']['pipeline_durability_hint'] = 'SURVIVABLE_NONATOMIC'
+default['ros_buildfarm']['jenkins']['pipeline_shared_lib_name'] = 'ros-buildfarm'
+default['ros_buildfarm']['jenkins']['pipeline_shared_lib_remote'] = nil
+default['ros_buildfarm']['jenkins']['pipeline_shared_lib_version'] = 'master'
+default['ros_buildfarm']['jenkins']['pipeline_shared_lib_path'] = 'pipeline-library'
+default['ros_buildfarm']['jenkins']['pipeline_shared_lib_credentials_id'] = nil
+
+# Whether Jenkins boots into quietDown mode via init.groovy.d/03-start-quiet.groovy.
+# Defaults to true to preserve existing behavior during multi-restart deployments.
+# Set to false on hosts running durable Jenkins Pipeline jobs that need unattended
+# restart survival: workflow-cps pauses resuming pipelines while quietDown is active,
+# and workflow-durable-task-step cancels unattached node/sh blocks after ~12 minutes.
+default['ros_buildfarm']['jenkins']['start_quiet'] = true
