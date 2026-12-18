@@ -143,12 +143,6 @@ group 'gpg-vault' do
 end
 
 # Remove previous GPG deployment
-execute "gpgconf --kill gpg-agent" do
-  user agent_username
-  group agent_username
-  environment 'HOME' => "/home/#{agent_username}"
-  only_if "gpg-agent"
-end
 file "/home/#{agent_username}/.ssh/gpg_public_key.pub" do
   action :delete
 end
