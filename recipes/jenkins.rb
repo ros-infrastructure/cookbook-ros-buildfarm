@@ -155,6 +155,7 @@ end
 # Sadly the publish-over-ssh plugin does not completely implement the necessary
 # APIs so we have to fall back to the XML configuration file.
 template '/var/lib/jenkins/jenkins.plugins.publish_over_ssh.BapSshPublisherPlugin.xml' do
+  sensitive true
   source 'jenkins/jenkins.plugins.publish_over_ssh.BapSshPublisherPlugin.xml.erb'
   owner node['jenkins']['master']['user']
   group node['jenkins']['master']['group']
@@ -203,6 +204,7 @@ if node['ros_buildfarm']['jenkins']['auth_strategy'] == 'groovy'
   end
 
   file '/var/lib/jenkins/init.groovy.d/01-auth_strategy.groovy' do
+    sensitive true
     content auth_strategy_script['command']
     mode '0500'
     owner 'jenkins'
@@ -277,6 +279,7 @@ elsif node.default['ros_buildfarm']['jenkins']['auth_strategy'] == 'default'
   users_creation_scripts << matrix_auth_permissions_script
 
   file '/var/lib/jenkins/init.groovy.d/01-auth_strategy.groovy' do
+    sensitive true
     content users_creation_scripts.join("\n")
     mode '0500'
     owner 'jenkins'
@@ -535,6 +538,7 @@ data_bag('ros_buildfarm_secret_text_credentials').sort.each do |item|
 end
 
 file '/var/lib/jenkins/init.groovy.d/02-credentials_config.groovy' do
+  sensitive true
   content credentials_scripts.join("\n")
   mode '0500'
   owner 'jenkins'
