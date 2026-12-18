@@ -19,8 +19,10 @@ describe package('python3-empy') do
   it { should be_installed }
 end
 
-describe package('bzr') do
-  it { should be_installed }
+# Check the command rather than the package: bzr is a transitional package for
+# brz up to 24.04, and from 26.04 only a name that brz provides.
+describe command('bzr') do
+  it { should exist }
 end
 
 describe package('git') do
