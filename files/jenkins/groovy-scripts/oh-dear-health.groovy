@@ -18,10 +18,12 @@ class OhDearHealthAction implements UnprotectedRootAction {
     // Keep fields private final so Groovy does not generate public getters that Stapler could expose.
     private final String urlName
     private final double warnOfflineRatio
+    private final double failOfflineRatio
 
-    OhDearHealthAction(String urlName, double warnOfflineRatio = 0.25d) {
+    OhDearHealthAction(String urlName, double warnOfflineRatio = 0.1d, double failOfflineRatio = 0.25d) {
         this.urlName = urlName
         this.warnOfflineRatio = warnOfflineRatio
+        this.failOfflineRatio = failOfflineRatio
     }
 
     @Override String getIconFileName() { return null }
@@ -81,7 +83,7 @@ class OhDearHealthAction implements UnprotectedRootAction {
                 meta.built_in_online = !builtInOffline
             }
             return [
-                status             : 'warning',
+                status             : 'failed',
                 shortSummary       : builtInOffline ? '0 workers (built-in offline)' : '0 workers',
                 notificationMessage: builtInOffline
                     ? 'No Jenkins worker nodes are registered, and the built-in node is offline.'
@@ -101,15 +103,19 @@ class OhDearHealthAction implements UnprotectedRootAction {
             message = builtInOffline
                 ? "All ${total} Jenkins workers and the built-in node are offline."
                 : "All ${total} Jenkins workers are offline."
-        } else if (offlineRatio > warnOfflineRatio) {
-            status = 'warning'
+        } else if (offlineRatio > failOfflineRatio) {
+            status = 'failed'
             long offlinePct = Math.round(offlineRatio * 100)
             message = builtInOffline
                 ? "${offlineCount} of ${total} Jenkins workers (${offlinePct}%) and the built-in node are offline."
                 : "${offlineCount} of ${total} Jenkins workers (${offlinePct}%) are offline."
         } else if (builtInOffline) {
-            status = 'warning'
+            status = 'failed'
             message = "The built-in Jenkins node is offline (${onlineCount} of ${total} workers are online)."
+        } else if (offlineRatio > warnOfflineRatio) {
+            status = 'warning'
+            long offlinePct = Math.round(offlineRatio * 100)
+            message = "${offlineCount} of ${total} Jenkins workers (${offlinePct}%) are offline."
         } else {
             status = 'ok'
             message = "${onlineCount} of ${total} Jenkins workers are online."
@@ -134,13 +140,29 @@ class OhDearHealthAction implements UnprotectedRootAction {
     }
 
     private Map<String, Object> checkShutdownMode() {
-        boolean quietingDown = Jenkins.get().isQuietingDown()
+        Jenkins jenkins = Jenkins.get()
+        boolean quietingDown = jenkins.isQuietingDown()
+        String reason = quietingDown ? jenkins.getQuietDownReason()?.trim() : null
+
+        Map<String, Object> meta = [quieting_down: quietingDown]
+        if (reason) {
+            meta.reason = reason
+        }
+
+        String notificationMessage
+        if (!quietingDown) {
+            notificationMessage = 'Jenkins is not in shutdown mode.'
+        } else if (reason) {
+            notificationMessage = "Jenkins is in shutdown mode: ${reason}"
+        } else {
+            notificationMessage = 'Jenkins is in shutdown mode.'
+        }
 
         return [
-            status             : quietingDown ? 'warning' : 'ok',
+            status             : quietingDown ? 'failed' : 'ok',
             shortSummary       : quietingDown ? 'Shutting down' : 'Normal',
-            notificationMessage: quietingDown ? 'Jenkins is in shutdown mode.' : 'Jenkins is not in shutdown mode.',
-            meta               : [quieting_down: quietingDown],
+            notificationMessage: notificationMessage,
+            meta               : meta,
         ]
     }
 }
