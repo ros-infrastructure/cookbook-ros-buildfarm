@@ -8,6 +8,7 @@ package 'openssh-server'
 host_keys = data_bag_item('ros_buildfarm_host_keys', 'repo')[node.chef_environment]
 %w(dsa ecdsa ed25519 rsa).each do |type|
   file "/etc/ssh/ssh_host_#{type}_key" do
+    sensitive true
     content host_keys[type]['private']
     mode '0600'
   end
@@ -61,6 +62,7 @@ end
 data_bag('ros_buildfarm_upload_keys').each do |id|
   key = data_bag_item('ros_buildfarm_upload_keys', id)[node.chef_environment]
   file "/home/#{agent_username}/upload_triggers/#{key['name']}" do
+    sensitive true
     content key['content']
     owner agent_username
     group agent_username
@@ -125,6 +127,7 @@ execute 'gpg --import /home/gpg-vault/.gnupg/gpg_public_key.pub' do
   not_if "gpg --list-keys #{gpg_key['fingerprint']}"
 end
 file '/home/gpg-vault/.gnupg/gpg_private_key.sec' do
+  sensitive true
   content gpg_key['private_key']
   owner 'gpg-vault'
   group 'gpg-vault'
@@ -182,6 +185,7 @@ file "/home/#{agent_username}/.ssh/authorized_keys" do
 end
 
 file "/home/#{agent_username}/.ssh/gpg_private_key.sec" do
+  sensitive true
   owner agent_username
   group agent_username
   mode '0600'

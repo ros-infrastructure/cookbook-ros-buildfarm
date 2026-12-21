@@ -20,6 +20,7 @@ directory "/etc/opendkim/keys/#{mail_name}" do
 end
 dkim_config['keys'].each do |name, data|
   file "/etc/opendkim/keys/#{mail_name}/#{name}.private" do
+    sensitive true
     content data['private']
     mode '0600'
   end
