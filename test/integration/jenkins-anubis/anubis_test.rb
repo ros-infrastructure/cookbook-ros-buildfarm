@@ -41,15 +41,18 @@ describe file jenkins_site do
     end
   end
 
-  it 'routes consoleText to jenkins with Basic auth and to anubis otherwise' do
+  it 'routes consoleText and testReport/api/json to jenkins with Basic auth and to anubis otherwise' do
     expect(subject.content).to match(
       /map \$http_authorization \$anubis_or_jenkins \{\s*default anubis;\s*"~\*\^Basic " jenkins;\s*\}/m
     )
-    console_text_location = 'location ~* /consoleText(/|$)'
-    block = subject.content[/#{Regexp.escape(console_text_location)}.*?\n  \}/m]
-    expect(block).not_to be_nil, "no #{console_text_location.inspect} block in #{jenkins_site}"
+    basic_auth_location = 'location ~* /(consoleText|testReport/api/json)(/|$)'
+    block = subject.content[/#{Regexp.escape(basic_auth_location)}.*?\n  \}/m]
+    expect(block).not_to be_nil, "no #{basic_auth_location.inspect} block in #{jenkins_site}"
     expect(block).to match(%r{proxy_pass http://\$anubis_or_jenkins;})
     expect(block).to match(/proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;/)
+    test_report_index = subject.content.index(anubis_locations['testReport'])
+    expect(test_report_index).not_to be_nil
+    expect(subject.content.index(basic_auth_location)).to be < test_report_index
   end
 
   # Everything which is not explicitly handed to Anubis must still be proxied
